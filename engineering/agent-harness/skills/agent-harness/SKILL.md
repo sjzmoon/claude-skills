@@ -1,6 +1,6 @@
 ---
 name: agent-harness
-description: "Turn any domain folder of skills into a bounded agentic loop: compile a goal into a verifiable task plan, execute tasks with the domain's own tools, verify every task with machine-run checks, retry with caps, escalate to a human when budgets exhaust, and refuse to close until everything is verified or explicitly waived. Use when you want an agent or subagent to pick up a goal and drive it to a verified close across one of this repo's 18 domains ('run this goal through the engineering harness', 'set up an agentic loop for marketing work', 'make the finance domain self-verifying'). NOT for authoring Claude Code Workflow-tool .js scripts (workflow-builder), N-agent tournaments on one task (agenthub), single-file metric optimization (autoresearch-agent), or discovering published loop recipes (loop-library)."
+description: "Use when an agent should drive a goal in one of this repo's domains to a verified close, before starting the work. Compiles the goal into a task plan with goal_compiler.py and runs it through loop_controller.py, which verifies each task, caps retries and escalates."
 ---
 
 # Agent Harness
@@ -24,7 +24,7 @@ per-run **state file** (the single source of truth; a fresh session resumes from
 ## Quick start
 
 ```bash
-# 0. Pick the domain manifest (18 committed under assets/harnesses/, e.g. engineering-team.json)
+# 0. Pick the manifest (20 per-domain + the cross-domain chrome, claude-code and spreadsheet bundles under assets/harnesses/, e.g. engineering-team.json)
 ls assets/harnesses/
 
 # 1. Compile the goal (refuses vague goals with exit 3 + forcing questions)
@@ -52,6 +52,20 @@ Regenerate a manifest after skills change (diff-stable, CI-checkable):
 
 ```bash
 python3 scripts/harness_manifest_builder.py --domain engineering-team \
+  --repo-root <repo-root> --out-dir assets/harnesses --no-timestamp
+```
+
+The `chrome` bundle (every skill that drives a browser), the `claude-code` bundle (every
+skill that configures or inspects Claude Code itself: settings, hooks, CLAUDE.md and
+auto-memory, skills, Agent-tool subagents, Workflow scripts, session transcripts) and the
+`spreadsheet` bundle (every skill whose tools read or write tabular data: Google Sheets and
+CSV exports from finance, CRM, billing, analytics and support tools; no tool reads `.xlsx`
+directly, so export the sheet to CSV first) span domains; a bundle's `sources` field lists
+the folders to pass back as `--include`:
+
+```bash
+python3 scripts/harness_manifest_builder.py --bundle chrome \
+  $(jq -r '.sources[] | "--include " + .' assets/harnesses/chrome.json) \
   --repo-root <repo-root> --out-dir assets/harnesses --no-timestamp
 ```
 
